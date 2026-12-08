@@ -6,6 +6,8 @@ import {
     useCustomProperties,
     expandRecord,
 } from '@airtable/blocks/interface/ui';
+import {Warning, X, CaretDown, CaretUp} from 'phosphor-react';
+import {useMapApiToken_unstable} from '@airtable/blocks/unstable_private_utils';
 import {FieldType, Base, Field, Record} from '@airtable/blocks/interface/models';
 import MapBoxMap, {Marker, NavigationControl} from 'react-map-gl/mapbox';
 import type {ViewStateChangeEvent, MapRef} from 'react-map-gl/mapbox';
@@ -22,7 +24,6 @@ interface MapViewState {
 function MapExtensionApp() {
     const base = useBase();
     const table = base.tables[0];
-    const records = useRecords(table);
 
     // A list of properties that can be configured for this extension
     const getCustomProperties = useCallback((base: Base) => {
@@ -75,7 +76,8 @@ function MapExtensionApp() {
         ];
     }, []);
 
-    const {customPropertyValueByKey, errorState} = useCustomProperties(getCustomProperties);
+    const {customPropertyValueByKey, errorState: configurationErrorState} =
+        useCustomProperties(getCustomProperties);
 
     // Current view state of the map (managed by custom hook)
     const storageKey = useMemo(() => `mapView:${base.id}:${table.id}`, [base.id, table.id]);
@@ -92,9 +94,20 @@ function MapExtensionApp() {
     const [hoveredLocationId, setHoveredLocationId] = useState<string | null>(null);
     const mapRef = useRef<MapRef | null>(null);
     const [isMapReady, setIsMapReady] = useState(false);
+    const [isWarningDismissed, setIsWarningDismissed] = useState(false);
+    const [isPromptExpanded, setIsPromptExpanded] = useState(false);
+
+    let mapboxApiKey = '';
+    const mapApiKeyState = useMapApiToken_unstable();
+    if (customPropertyValueByKey.mapboxApiKey) {
+        mapboxApiKey = customPropertyValueByKey.mapboxApiKey as string;
+    } else {
+        if (mapApiKeyState.status === 'completed') {
+            mapboxApiKey = mapApiKeyState.token;
+        }
+    }
 
     // Extract individual field values to avoid object reference issues
-    const mapboxApiKey = customPropertyValueByKey.mapboxApiKey as string;
     const labelField = customPropertyValueByKey.labelField as Field | undefined;
     const addressField = customPropertyValueByKey.addressField as Field | undefined;
     const zoomToPinOnClick = (customPropertyValueByKey.zoomToPinOnClick as boolean) ?? true;
@@ -102,6 +115,10 @@ function MapExtensionApp() {
 
     // Check if required custom properties are configured
     const isConfigured = Boolean(mapboxApiKey && labelField && addressField);
+
+    const records = useRecords(table, {
+        fields: [labelField, addressField].filter((field): field is Field => Boolean(field)),
+    });
 
     // Create a stable hash of record data to detect actual changes
     const recordsHash = useMemo(() => {
@@ -278,6 +295,72 @@ function MapExtensionApp() {
         }
     };
 
+    const suggestedPrompt =
+        mapApiKeyState.status === 'error' ? mapApiKeyState.suggestedPrompt : undefined;
+
+    // Check if we should show a warning banner
+    const shouldShowWarning =
+        !customPropertyValueByKey.mapboxApiKey &&
+        mapApiKeyState.status === 'completed' &&
+        mapApiKeyState.warningMessage &&
+        !isWarningDismissed;
+
+    // API key fetch errors take precedence over !isConfigured when mapboxApiKey custom property is empty
+    if (!customPropertyValueByKey.mapboxApiKey && mapApiKeyState.status === 'error') {
+        return (
+            <div className="flex items-start justify-center h-screen bg-gray-50 dark:bg-gray-900 p-8 pt-[20vh]">
+                <div className="text-center max-w-2xl">
+                    <div className="inline-block bg-red-200 dark:bg-red-800/50 px-4 py-3 rounded-md mb-4">
+                        <p className="text-lg text-black dark:text-white mb-2">
+                            An error occurred while retrieving a Mapbox API token:
+                        </p>
+                        <p className="text-lg text-black dark:text-white">
+                            {mapApiKeyState.errorMessage}
+                        </p>
+                        {suggestedPrompt && (
+                            <div className="mt-4 w-full bg-red-50 dark:bg-red-900/30 rounded-md border border-red-200 dark:border-red-800 text-left">
+                                <button
+                                    onClick={() => setIsPromptExpanded(!isPromptExpanded)}
+                                    className="w-full flex items-center gap-2 px-4 py-2 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer rounded-t-md"
+                                >
+                                    {isPromptExpanded ? (
+                                        <CaretUp size={16} />
+                                    ) : (
+                                        <CaretDown size={16} />
+                                    )}
+                                    <span>Copy a prompt for Omni</span>
+                                </button>
+                                {isPromptExpanded && (
+                                    <div className="px-4 pb-3 pt-0 border-t border-red-200 dark:border-red-800">
+                                        <pre className="text-sm text-red-900 dark:text-red-100 whitespace-pre-wrap break-words pt-3 text-left">
+                                            {suggestedPrompt}
+                                        </pre>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // Show loading state when waiting for API key from mapApiKeyState
+    if (
+        !customPropertyValueByKey.mapboxApiKey &&
+        mapApiKeyState.status !== 'completed' &&
+        mapApiKeyState.status !== 'error'
+    ) {
+        return (
+            <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-gray-900 p-8">
+                <div className="flex items-center space-x-3 text-gray-700 dark:text-gray-300">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                    <span>Loading map configuration…</span>
+                </div>
+            </div>
+        );
+    }
+
     // Show configuration instructions if not configured
     if (!isConfigured) {
         return (
@@ -292,8 +375,15 @@ function MapExtensionApp() {
                         </div>
                         <div className="justify-center text-left text-lg text-gray-500 dark:text-gray-300 leading-6">
                             <ol className="list-decimal">
+                                <li>In Airtable, fill out this element’s custom properties.</li>
                                 <li>
-                                    Sign up for a{' '}
+                                    To open a record when clicking a pin, enable{' '}
+                                    <span className="font-semibold">Click into record details</span>
+                                    .
+                                </li>
+                                <li>
+                                    If you’re editing your element to use advanced mapping features,
+                                    you’ll need to provide your own Mapbox API token. Sign up for a{' '}
                                     <a
                                         href="https://www.mapbox.com/"
                                         target="_blank"
@@ -313,12 +403,6 @@ function MapExtensionApp() {
                                     </a>
                                     .
                                 </li>
-                                <li>In Airtable, fill out this element’s custom properties.</li>
-                                <li>
-                                    To open a record when clicking a pin, enable{' '}
-                                    <span className="font-semibold">Click into record details</span>
-                                    .
-                                </li>
                             </ol>
                         </div>
                     </div>
@@ -327,7 +411,7 @@ function MapExtensionApp() {
         );
     }
 
-    if (errorState) {
+    if (configurationErrorState) {
         return (
             <div className="flex items-center justify-center h-screen bg-red-50 dark:bg-red-900 p-8">
                 <div className="text-center">
@@ -335,7 +419,7 @@ function MapExtensionApp() {
                         Configuration Error
                     </h2>
                     <p className="text-red-700 dark:text-red-200">
-                        {errorState.error?.message ||
+                        {configurationErrorState.error?.message ||
                             'There was an error with the custom properties configuration.'}
                     </p>
                 </div>
@@ -351,6 +435,30 @@ function MapExtensionApp() {
     const hideMapUntilCameraReady = !initialCameraAppliedRef.current || shouldWaitForGeocoding;
     return (
         <div className="w-full h-screen relative">
+            {shouldShowWarning && (
+                <div className="absolute top-0 left-0 right-0 z-20 bg-yellow-50 dark:bg-yellow-900 border-b border-yellow-200 dark:border-yellow-700 shadow-md">
+                    <div className="flex items-center justify-between px-4 py-3">
+                        <div className="flex items-center flex-1">
+                            <div className="flex-shrink-0 mr-3">
+                                <Warning
+                                    size={20}
+                                    className="text-yellow-600 dark:text-yellow-400"
+                                />
+                            </div>
+                            <p className="text-sm font-medium text-yellow-900 dark:text-yellow-100">
+                                {mapApiKeyState.warningMessage}
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => setIsWarningDismissed(true)}
+                            className="ml-4 flex-shrink-0 inline-flex text-yellow-600 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 rounded-md p-1"
+                            aria-label="Dismiss warning"
+                        >
+                            <X size={20} />
+                        </button>
+                    </div>
+                </div>
+            )}
             {hideMapUntilCameraReady && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
                     <div className="flex items-center space-x-3 text-gray-700 dark:text-gray-300">

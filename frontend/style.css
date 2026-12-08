@@ -14,8 +14,7 @@
  * --------------------------------
  * You are *not* required to use Tailwind. To opt-out:
  * 1. Remove the `import './style.css';` line from `index.tsx`.
- * 2. Remove the bundler configuration from `block.json`.
- * 3. (Optional) Delete the `style.css`, `bundler.js`, and `tailwind.config.js` files.
+ * 2. (Optional) Delete the `style.css` and `tailwind.config.js` files.
  *
  * Using Tailwind classes:
  * ----------------------

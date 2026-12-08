@@ -5,15 +5,15 @@ Mapbox. It automatically geocodes addresses and displays pins for each location.
 
 ## Features
 
--   **Fullscreen map**: Renders a fullscreen map with pins for each record containing location data
--   **Automatic geocoding**: Converts addresses to coordinates using the Mapbox Geocoding API
--   **In-memory caching**: Geocoding results are cached in-memory during the session (no writes to
-    Airtable)
--   **Saved view state**: Remembers your last map position/zoom per base/table in localStorage
--   **Configurable behavior**: Toggle zoom-to-pin on click and auto-centering on initial load
--   **Interactive pins**: Click pins to zoom and open record details (if permitted)
--   **Dark mode support**: Automatically switches map style based on system theme
--   **Real-time updates**: Map updates automatically when records change
+- **Fullscreen map**: Renders a fullscreen map with pins for each record containing location data
+- **Automatic geocoding**: Converts addresses to coordinates using the Mapbox Geocoding API
+- **In-memory caching**: Geocoding results are cached in-memory during the session (no writes to
+  Airtable)
+- **Saved view state**: Remembers your last map position/zoom per base/table in localStorage
+- **Configurable behavior**: Toggle zoom-to-pin on click and auto-centering on initial load
+- **Interactive pins**: Click pins to zoom and open record details (if permitted)
+- **Dark mode support**: Automatically switches map style based on system theme
+- **Real-time updates**: Map updates automatically when records change
 
 ## Setup
 
@@ -22,13 +22,13 @@ Mapbox. It automatically geocodes addresses and displays pins for each location.
 Before using this extension, you need to configure the following custom properties in your Airtable
 interface:
 
--   **Mapbox API Key**: Your Mapbox API access token (get one at `https://mapbox.com`)
--   **Location Name Field**: Text field containing the location name/title
--   **Address Field**: Text field containing the full address to geocode
--   **Zoom to pin on click** (boolean): When enabled, clicking a pin zooms in and opens record
-    details if allowed
--   **Disable center map on load** (boolean): When enabled, the map will not auto-fit to pins on
-    first load
+- **Mapbox API Key**: Your Mapbox API access token (get one at `https://mapbox.com`)
+- **Location Name Field**: Text field containing the location name/title
+- **Address Field**: Text field containing the full address to geocode
+- **Zoom to pin on click** (boolean): When enabled, clicking a pin zooms in and opens record details
+  if allowed
+- **Disable center map on load** (boolean): When enabled, the map will not auto-fit to pins on first
+  load
 
 ### 2. Mapbox API Key
 
@@ -42,8 +42,8 @@ interface:
 
 Make sure your Airtable table has the following fields:
 
--   A text field for location names
--   A text field for addresses (e.g., "123 Main St, New York, NY")
+- A text field for location names
+- A text field for addresses (e.g., "123 Main St, New York, NY")
 
 Note: This extension does not create or update latitude/longitude or cache fields in Airtable. All
 geocoding is performed client-side and only cached in memory for the duration of the session.
@@ -65,14 +65,14 @@ geocoding is performed client-side and only cached in memory for the duration of
 
 The extension requires the following permissions:
 
--   Read access to view records
--   Record expansion permission (optional) to open record detail pages
+- Read access to view records
+- Record expansion permission (optional) to open record detail pages
 
 ## Rate Limits
 
--   **Mapbox Geocoding API**: Subject to your Mapbox account limits. Requests are made client-side
-    as needed and results are cached in memory for the current session. Requests are made using the
-    temporary Geocoding API.
+- **Mapbox Geocoding API**: Subject to your Mapbox account limits. Requests are made client-side as
+  needed and results are cached in memory for the current session. Requests are made using the
+  temporary Geocoding API.
 
 ## Troubleshooting
 
