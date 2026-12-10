@@ -6,7 +6,7 @@ import {
     useCustomProperties,
     expandRecord,
 } from '@airtable/blocks/interface/ui';
-import {Warning, X, CaretDown, CaretUp} from 'phosphor-react';
+import {WarningIcon, XIcon, CaretDownIcon, CaretUpIcon} from '@phosphor-icons/react';
 import {useMapApiToken_unstable} from '@airtable/blocks/unstable_private_utils';
 import {FieldType, Base, Field, Record} from '@airtable/blocks/interface/models';
 import MapBoxMap, {Marker, NavigationControl} from 'react-map-gl/mapbox';
@@ -324,9 +324,9 @@ function MapExtensionApp() {
                                     className="w-full flex items-center gap-2 px-4 py-2 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer rounded-t-md"
                                 >
                                     {isPromptExpanded ? (
-                                        <CaretUp size={16} />
+                                        <CaretUpIcon size={16} />
                                     ) : (
-                                        <CaretDown size={16} />
+                                        <CaretDownIcon size={16} />
                                     )}
                                     <span>Copy a prompt for Omni</span>
                                 </button>
@@ -440,7 +440,7 @@ function MapExtensionApp() {
                     <div className="flex items-center justify-between px-4 py-3">
                         <div className="flex items-center flex-1">
                             <div className="flex-shrink-0 mr-3">
-                                <Warning
+                                <WarningIcon
                                     size={20}
                                     className="text-yellow-600 dark:text-yellow-400"
                                 />
@@ -454,7 +454,7 @@ function MapExtensionApp() {
                             className="ml-4 flex-shrink-0 inline-flex text-yellow-600 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 rounded-md p-1"
                             aria-label="Dismiss warning"
                         >
-                            <X size={20} />
+                            <XIcon size={20} />
                         </button>
                     </div>
                 </div>
